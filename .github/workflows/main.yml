@@ -1,107 +1,61 @@
 name: Build NCV
 
 on:
-  workflow_dispatch:
+  workflow_dispatch:        # nút "Run workflow" trên tab Actions
   push:
-    tags: ['v*']
-
-permissions:
-  contents: read
+    tags: ["v*"]            # đẩy tag v1.0.1 => tự build và tạo Release
 
 jobs:
-  build-linux:
-    runs-on: ubuntu-22.04
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            sep: ";"
+            pack: Compress-Archive -Path dist/NCV -DestinationPath NCV-windows.zip
+            out: NCV-windows.zip
+          - os: ubuntu-22.04
+            sep: ":"
+            pack: tar -czf NCV-linux.tar.gz -C dist NCV
+            out: NCV-linux.tar.gz
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20      # treo thì dừng sớm, không chờ 6 tiếng
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-      - name: Install dependencies
+          python-version: "3.12"
+
+      - name: Cài tkinter (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y python3-tk tk-dev
+
+      - name: Cài thư viện
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt pyinstaller
-      - name: Check Tkinter
-        run: python -c "import tkinter; print(tkinter.TkVersion)"
-      - name: Build NCV
-        run: >-
-          python -m PyInstaller --noconfirm --clean --onedir --windowed --name NCV
-          --add-data "ncv/data:ncv/data"
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build (PyInstaller, one-dir)
+        run: >
+          pyinstaller --noconfirm --clean --onedir --windowed --name NCV
+          --icon ncv/data/ncv.ico
+          --add-data "ncv/data${{ matrix.sep }}ncv/data"
+          --collect-all OpenGL --collect-all glfw --collect-all imageio_ffmpeg
           ncs_visualizer.py
-      - name: Package Linux
-        run: tar -czf NCV-linux.tar.gz -C dist NCV
+
+      - name: Nén
+        shell: pwsh
+        run: ${{ matrix.pack }}
+
       - uses: actions/upload-artifact@v4
         with:
-          name: NCV-linux
-          path: NCV-linux.tar.gz
-          if-no-files-found: error
+          name: ${{ matrix.out }}
+          path: ${{ matrix.out }}
 
-  build-windows:
-    runs-on: windows-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
+      - name: Tạo Release (khi đẩy tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
         with:
-          python-version: '3.12'
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt pyinstaller
-      - name: Check Tkinter
-        run: python -c "import tkinter; print(tkinter.TkVersion)"
-      - name: Build NCV
-        run: >-
-          python -m PyInstaller --noconfirm --clean --log-level=DEBUG --onedir --windowed --name NCV
-          --additional-hooks-dir .github/pyinstaller-hooks/windows
-          --icon ncv/data/ncv.ico --add-data "ncv/data:ncv/data"
-          ncs_visualizer.py
-      - name: Add bundled FFmpeg
-        shell: pwsh
-        run: |
-          $ffmpeg = python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())"
-          if ($LASTEXITCODE -ne 0 -or -not $ffmpeg) {
-            throw "Could not locate the imageio-ffmpeg executable."
-          }
-          $dest = "dist/NCV/_internal/imageio_ffmpeg/binaries"
-          New-Item -ItemType Directory -Force -Path $dest | Out-Null
-          Copy-Item -LiteralPath $ffmpeg -Destination $dest
-      - name: Package Windows
-        shell: pwsh
-        run: Compress-Archive -Path dist/NCV -DestinationPath NCV-windows.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: NCV-windows
-          path: NCV-windows.zip
-          if-no-files-found: error
-
-  release-linux:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build-linux
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: NCV-linux
-          path: release-files
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: release-files/NCV-linux.tar.gz
-          fail_on_unmatched_files: true
-
-  release-windows:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [release-linux, build-windows]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: NCV-windows
-          path: release-files
-      - name: Attach Windows asset
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" release-files/NCV-windows.zip --clobber
+          files: ${{ matrix.out }}
