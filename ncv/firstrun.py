@@ -86,6 +86,8 @@ def _wizard():
     import tkinter as tk
     d0 = _load()
     root = tk.Tk(className="NCV")
+    from .fonts import fix_fixed_font
+    fix_fixed_font(root)  # ô giấy phép dùng font đơn cách mặc định
     root.title("NCV")
     root.resizable(False, False)
     try:

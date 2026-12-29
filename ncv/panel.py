@@ -6,6 +6,7 @@ import os
 import re
 import sys
 import time
+from .fonts import fix_fixed_font
 from . import lyrics, templates, xfocus
 from .playlist import PL_EXTS, read_playlist, write_playlist
 from .assets import _file_b64, _write_asset, load_recent, push_recent, save_recent
@@ -33,6 +34,7 @@ class Panel:
         s._qd = s._lgd = s._sd = s._ab = None
         s.video_prefs, s._as_t, s._as_sig = {}, 0.0, None
         r = s.root = tk.Tk(className="NCV")
+        fix_fixed_font(r)
         if sys.platform != "win32":  # 'clam' is flatter than the Linux/macOS default; Windows keeps its native theme
             try:
                 ttk.Style().theme_use("clam")

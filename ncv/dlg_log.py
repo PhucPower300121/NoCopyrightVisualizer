@@ -1,4 +1,3 @@
-import tkinter.font as tkfont
 from .i18n import T
 from .deps import tk, messagebox
 import os
@@ -82,19 +81,6 @@ def log_segs(text, base):
     return out
 
 
-def _log_font(win):
-    """Font đơn cách dùng được. Bản đóng gói trên Linux có thể rơi vào font có ký tự rộng gấp đôi,
-    khi đó Tk (Xft) giãn mọi chữ theo độ rộng lớn nhất -> đo thử, hỏng thì dùng font giao diện."""
-    have = set(tkfont.families(win))
-    base = tkfont.nametofont("TkFixedFont")
-    size = base.cget("size")
-    names = ("DejaVu Sans Mono", "Liberation Mono", "Noto Sans Mono", "Consolas", "Menlo")
-    for f in [tkfont.Font(win, family=n, size=size) for n in names if n in have] + [base]:
-        if f.measure("0" * 10) <= f.metrics("linespace") * 7.5:  # bình thường ~0.5 chiều cao dòng mỗi ký tự
-            return f
-    return tkfont.nametofont("TkDefaultFont")
-
-
 class LogDialog:
     """Help > Nhật ký trình chạy: line numbers, word wrap, coloured fields, filters, copy, clear, guided diagnosis."""
 
@@ -114,8 +100,8 @@ class LogDialog:
             tk.Button(bar, text=txt, command=cmd).pack(side="right", padx=2)
         tf = tk.Frame(t)
         tf.pack(fill="both", expand=True, padx=8)
-        fnt = _log_font(t)
-        s.txt = tk.Text(tf, width=110, height=28, wrap="word", font=fnt, state="disabled", foreground="#000000", padx=4)
+        fnt = tkfont.nametofont("TkFixedFont")
+        s.txt = tk.Text(tf, width=110, height=28, wrap="word", font="TkFixedFont", state="disabled", foreground="#000000", padx=4)
         ys = tk.Scrollbar(tf, command=s.txt.yview)
         s.txt.config(yscrollcommand=ys.set)
         ys.pack(side="right", fill="y")
