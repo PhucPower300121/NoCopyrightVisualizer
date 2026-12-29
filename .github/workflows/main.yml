@@ -50,6 +50,13 @@ jobs:
           --collect-all OpenGL --collect-all glfw --collect-all imageio_ffmpeg
           ncs_visualizer.py
 
+      - name: Bỏ thư viện hệ thống khỏi bản Linux
+        if: runner.os == 'Linux'
+        # bản cũ từ Ubuntu đè lên thư viện của máy người dùng -> hỏng driver OpenGL/fontconfig trên distro mới
+        run: >
+          cd dist/NCV/_internal && rm -fv libstdc++.so.6 libgcc_s.so.1
+          libfontconfig.so.1 libfreetype.so.6 libexpat.so.1
+
       - name: Nén
         shell: pwsh
         run: ${{ matrix.pack }}
