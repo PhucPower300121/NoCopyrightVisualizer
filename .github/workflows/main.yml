@@ -51,7 +51,7 @@ jobs:
         run: python -c "import tkinter; print(tkinter.TkVersion)"
       - name: Build NCV
         run: >-
-          python -m PyInstaller --noconfirm --clean --onedir --windowed --name NCV
+          python -m PyInstaller --noconfirm --clean --log-level=DEBUG --onedir --windowed --name NCV
           --icon ncv/data/ncv.ico --add-data "ncv/data:ncv/data"
           ncs_visualizer.py
       - name: Package Windows
