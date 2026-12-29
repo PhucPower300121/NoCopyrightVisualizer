@@ -5,6 +5,9 @@ on:
   push:
     tags: ["v*"]            # đẩy tag v1.0.1 => tự build và tạo Release
 
+permissions:
+  contents: write          # cho phép tạo Release và đính kèm file
+
 jobs:
   build:
     strategy:
