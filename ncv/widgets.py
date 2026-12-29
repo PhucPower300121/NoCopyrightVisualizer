@@ -394,6 +394,11 @@ class IconButton(FlatBase):
                 s.create_text(cx, cy, text="1", fill=c, font=("TkDefaultFont", -int(u * 1.5), "bold"))
             elif k == "repeat0":
                 s.create_line(cx - u, cy + u * 1.2, cx + u, cy - u * 1.2, fill=c, width=2)
+        if k == "add":  # nốt nhạc kèm dấu cộng
+            s.create_oval(cx - u * 1.3, cy + u * .25, cx - u * .2, cy + u * 1.1, fill=ink, outline=ink)
+            s.create_line(cx - u * .3, cy + u * .6, cx - u * .3, cy - u * 1.1, cx + u * .4, cy - u * .8, fill=ink, width=2)
+            s.create_line(cx + u * .4, cy + u * .45, cx + u * 1.6, cy + u * .45, fill=ink, width=2)
+            s.create_line(cx + u, cy - u * .15, cx + u, cy + u * 1.05, fill=ink, width=2)
         if k == "play":
             shapes = [[cx - u * 0.6, cy - u, cx - u * 0.6, cy + u, cx + u, cy]]
         elif k == "pause":

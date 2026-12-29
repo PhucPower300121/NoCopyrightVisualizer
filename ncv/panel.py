@@ -7,6 +7,8 @@ import re
 import sys
 import time
 from .fonts import fix_fixed_font
+import webbrowser
+from . import extras
 from . import lyrics, templates, xfocus
 from .playlist import PL_EXTS, read_playlist, write_playlist
 from .assets import _file_b64, _write_asset, load_recent, push_recent, save_recent
@@ -26,9 +28,9 @@ class Panel:
         from .dlg_playlist import make_reorderable
         s.app, s.drag, s.shown, s._ld, s._vd, s._hw, s._locked = app, False, None, None, None, None, False
         s._pd, s._lsig, s.cfg_name = None, (), ""
-        s._bgm = None
         s._ctx, s._focused, s._pf_sig = None, True, None
         app.player.before_play = s._prepare_lyrics
+        app.player.on_add = lambda p: p and extras.push("music", p)
         s._xstate = (None, None)
         xfocus.watch_windows_menus()
         s._qd = s._lgd = s._sd = s._ab = None
@@ -71,7 +73,6 @@ class Panel:
         s.fm.add_separator()
         s.fm.add_command(label=T("Thoát"), accelerator="⌘Q" if sys.platform == "darwin" else "Alt+F4", command=lambda: app.request_quit("File > Exit menu"))
         mb.add_cascade(label=T("Tệp tin"), menu=s.fm)
-        s._build_playback(mb)
         s.em = tk.Menu(mb, tearoff=0)
         s.em.add_command(label=T("Tùy chỉnh bố cục…"), accelerator="B", command=s.open_layout)
         s.em.add_command(label=T("Equalizer…"), accelerator="E", command=s.open_eq)
@@ -88,6 +89,7 @@ class Panel:
         s.em.add_command(label=T("Cài đặt…"), accelerator="S", command=s.open_settings)
         s.em.config(postcommand=s._edit_menu)
         mb.add_cascade(label=T("Chỉnh sửa"), menu=s.em)
+        s._build_playback(mb)
         hm = tk.Menu(mb, tearoff=0)
         hm.add_command(label=T("Trợ giúp"), accelerator="F1", command=s.open_help)
         hm.add_command(label=T("Nhật ký trình chạy…"), accelerator="F2", command=s.open_log)
@@ -95,6 +97,7 @@ class Panel:
         hm.add_command(label=T("Giới thiệu"), accelerator="F3", command=s.open_about)
         mb.add_cascade(label=T("Trợ giúp"), menu=hm)
         r.config(menu=mb)
+        s._hm = hm
         r.bind("<F1>", lambda e: s.open_help())
         r.bind("<F2>", lambda e: s.open_log())
         r.bind("<F3>", lambda e: s.open_about())
@@ -137,15 +140,17 @@ class Panel:
         row = tk.Frame(f)
         row.pack(pady=3)
         pl = app.player
-        for txt, cmd in ((T("Thêm nhạc"), app.open_dialog), ("prev", pl.prev), ("play", pl.toggle), ("next", pl.next),
+        for txt, cmd in (("add", app.open_dialog), ("prev", pl.prev), ("play", pl.toggle), ("next", pl.next),
                          ("-10s", lambda: pl.seek(pl.position() - 10)), ("+10s", lambda: pl.seek(pl.position() + 10))):
-            if txt in ("prev", "play", "next"):  # vector icons instead of text glyphs
+            if txt in ("add", "prev", "play", "next"):  # vector icons instead of text glyphs
                 b = IconButton(row, icon=txt, command=cmd)
                 if txt == "play":
                     s.b_play = b
             else:
                 b = tk.Button(row, text=txt, command=cmd, width=9 if len(txt) > 5 else 5)
             b.pack(side="left", padx=2)
+            if txt == "add":
+                Tip(b, T("Thêm nhạc (O)"))
             s.pbtns.append(b)
         s.b_loop = IconButton(row, icon="repeat0", command=s.cycle_repeat)
         s.b_loop.pack(side="left", padx=2)
@@ -192,11 +197,8 @@ class Panel:
         s.preset.bind("<<ComboboxSelected>>", s._preset)
         s.imgv = tk.BooleanVar(value=False)
         tk.Checkbutton(cf, text=T("Ảnh nền"), variable=s.imgv, command=s._img_toggle).grid(row=2, column=0, columnspan=2, sticky="w")
-        bf = tk.Frame(cf)
-        bf.grid(row=2, column=2, columnspan=2, padx=2)
-        tk.Button(bf, text=T("Chọn…"), command=s.pick_img).pack(side="left")
-        s.b_tpl = tk.Button(bf, text=T("Mẫu") + " ▾", command=s.bg_menu)
-        s.b_tpl.pack(side="left", padx=(2, 0))
+        s.b_tpl = tk.Button(cf, text=T("Chọn nền…"), command=s.open_backgrounds)
+        s.b_tpl.grid(row=2, column=2, columnspan=2, padx=2)
         s.imgname = EllLabel(cf, text="", fg="#666", anchor="w", width=18)
         s.imgname.grid(row=2, column=4, columnspan=2, sticky="w")
         s.colv = tk.BooleanVar(value=P["bgUseColor"])
@@ -245,6 +247,7 @@ class Panel:
                 ctop.config(state="disabled")
                 Tip(ctop, T("Wayland không cho ứng dụng tự đặt chế độ này. Hãy nhấp chuột phải vào thanh tiêu đề cửa sổ visualizer và chọn \"Always on Top\"."))
         ctop = tk.Checkbutton(xf, text=T("Luôn ở trên cùng"), variable=s.top, command=_toggle_top)
+        s.ctop = ctop
         ctop.grid(row=2, column=0, columnspan=4, sticky="w", pady=(4, 0))
         if can_set(glfw)[0]:  # X11/Windows: GLFW; KDE Wayland: KWin script
             Tip(ctop, TIPS["top"])
@@ -312,6 +315,9 @@ class Panel:
         s.fps.set("Tự động")
         s.fps.grid(row=1, column=1, sticky="w")
         s.fps.bind("<<ComboboxSelected>>", lambda e: P.__setitem__("fps", 0 if s.fps.get() == "Tự động" else int(s.fps.get())))
+        groups = (("list", "Danh sách phát", s.lb), ("colors", "Màu", cf), ("display", "Hiển thị", xf),
+                  ("effects", "Hiệu ứng", sf), ("perf", "Hiệu năng", pf))
+        extras.install(s, mb, s._hm, [(k, n, w, {o: v for o, v in w.pack_info().items() if o != "in"}) for k, n, w in groups])
 
     # --- seek bar
     def _jump(s, e):
@@ -399,61 +405,31 @@ class Panel:
         m.config(postcommand=s._playback_menu)
         mb.add_cascade(label=T("Phát lại"), menu=m)
 
-    def bg_menu(s):
-        """Menu mẫu hình nền, mở ngay dưới nút."""
-        if s._bgm is not None:
-            s._bgm.destroy()
-        m = s._bgm = tk.Menu(s.root, tearoff=0)
-        for name in templates.BUILTIN:
-            m.add_command(label=T(name), command=lambda n=name: s.use_bg(templates.builtin_path(n)))
-        mine = templates.user_templates()
-        if mine:
-            m.add_separator()
-            for p in mine:
-                m.add_command(label=os.path.basename(p), command=lambda p=p: s.use_bg(p))
-        m.add_separator()
-        m.add_command(label=T("Thêm file vào mẫu…"), command=s.add_bg_template)
-        if mine:
-            dm = tk.Menu(m, tearoff=0)
-            for p in mine:
-                dm.add_command(label=os.path.basename(p), command=lambda p=p: s.del_bg_template(p))
-            m.add_cascade(label=T("Xóa mẫu của tôi"), menu=dm)
-        b = s.b_tpl
-        m.tk_popup(b.winfo_rootx(), b.winfo_rooty() + b.winfo_height())
+    def open_backgrounds(s):
+        if not s.app.encoding:
+            extras.BackgroundPicker(s)
 
     def use_bg(s, path):
+        if s.app.encoding:
+            return
         s.app.P["bgImgPath"] = path
         s.app.P["bgImg"] = True
         s.imgv.set(True)
-
-    def add_bg_template(s):
-        fs = dialogs.open_files("background", parent=s.root, title=T("Thêm file vào mẫu…"),
-                                filetypes=[(T("Ảnh / GIF / Video"), "*.png *.jpg *.jpeg *.bmp *.webp " + _glob(ANIM_EXTS)), (T("Tất cả file"), "*.*")])
-        try:
-            added = [templates.add(f) for f in s.root.tk.splitlist(fs or ())]
-        except OSError as e:
-            log_exc("Could not add background template")
-            messagebox.showerror("NCV", T("Không lưu được:\n%s") % e, parent=s.root)
-            return
-        if added:
-            s.use_bg(added[-1])
-
-    def del_bg_template(s, path):
-        if not messagebox.askyesno("NCV", T("Xóa mẫu này khỏi danh sách? (File gốc của bạn không bị ảnh hưởng.)") + "\n" + os.path.basename(path), parent=s.root):
-            return
-        if s.app.P["bgImgPath"] == path:
-            s.app.P["bgImgPath"], s.app.P["bgImg"] = "", False
-            s.imgv.set(False)
-        try:
-            os.remove(path)
-        except OSError:
-            log_exc("Could not remove template: %s" % path)
 
     def shortcut(s, key, ctrl=False, shift=False):
         """Lệnh menu gọi bằng phím từ cửa sổ visualizer."""
         def mode(m):
             s.mode_var.set(m)
             s.set_mode(m)
+        if key in (glfw.KEY_F4, glfw.KEY_F5) and not ctrl:
+            webbrowser.open(extras.REPO if key == glfw.KEY_F4 else extras.ISSUES)
+            return
+        if key == glfw.KEY_F11:
+            s.root.after(1, lambda: s.view.fullscreen(True))
+            return
+        if key == glfw.KEY_F12:
+            s.root.after(1, lambda: extras.screenshot(s))
+            return
         if ctrl:
             cmds = {glfw.KEY_O: s.open_wpl if shift else None, glfw.KEY_S: s.save_wpl_as if shift else s.save_wpl,
                     glfw.KEY_E: s.export_ncvp, glfw.KEY_I: s.import_ncvp}

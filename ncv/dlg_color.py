@@ -194,8 +194,9 @@ HELP_DOC = (
     ("li", T("•  Nếu lời bị lệch, dùng **Hiệu chỉnh thời gian** (phím **[** và **]**: 0,1 giây) hoặc **Đồng bộ theo giọng hát**.")),
     ("li", T("•  Đoạn không có lời được hiển thị bằng biểu tượng nốt nhạc. Lời được phân tích ngầm trước khi phát.")),
 
-    ("li", T("•  Menu **Phát lại** chứa các lệnh điều khiển và ba chế độ lặp. Nút **Mẫu** ở mục Ảnh nền cho dùng nhanh mẫu có sẵn hoặc lưu file của bạn.")),
+    ("li", T("•  Menu **Phát lại** chứa các lệnh điều khiển và ba chế độ lặp. Nút **Chọn nền** cho dùng mẫu có sẵn, hình nền đã mở gần đây hoặc file khác.")),
     ("h2", T("Phím tắt")),
+    ("li", T("•  **F11** toàn màn hình visualizer (**Esc** để thoát) · **F12** chụp ảnh (lưu vào Pictures/NCV) · **F4** đóng góp · **F5** báo lỗi. Menu **Hiển thị** ẩn/hiện các nhóm điều khiển.")),
     ("li", T("•  Menu: **1 / 2** nghe nhạc / tạo video · **B** bố cục · **E** Equalizer · **Q** danh sách phát · **S** cài đặt · **Ctrl+E / Ctrl+I** xuất / nhập thiết lập · **↑ ↓** âm lượng · **F1–F3** trợ giúp, nhật ký, giới thiệu · **Alt+F4** thoát.")),
     ("li", T("•  Trên cửa sổ visualizer: **Space** phát/dừng · **←  →** tua 5 giây · **N / P** bài sau / trước · **L** đổi chế độ lặp · **O** thêm nhạc · **Esc** thoát.")),
     ("li", T("•  Trên cửa sổ điều khiển: **F1** trợ giúp · **Ctrl+S** lưu danh sách · **Ctrl+Shift+S** lưu thành · **Ctrl+Shift+O** mở danh sách.")),
@@ -245,4 +246,9 @@ HELP_DOC = (
     ("li", T("•  File nhật ký: %APPDATA%/NCV/logs/ncv.log")),
     ("li", T("•  Không có tiếng: kiểm tra thiết bị phát mặc định của hệ thống và âm lượng trong app.")),
     ("li", T("•  Không mở được video hoặc xuất video lỗi: kiểm tra FFmpeg trong **Edit > Cài đặt…** (nhấn Kiểm tra).")),
+    ("h2", T("Báo lỗi và đóng góp")),
+    ("p", T("Gặp lỗi chưa tự khắc phục được, hoặc muốn góp một tay? Mọi phản hồi đều giúp NCV tốt hơn.")),
+    ("li", T("•  **Help > Báo lỗi…**: ghi rõ hệ điều hành, các bước gặp lỗi và đính kèm nhật ký (**Help > Nhật ký trình chạy…**, nút **Sao chép**).")),
+    ("li", T("•  **Help > Đóng góp**: đề xuất tính năng, cải thiện bản dịch hoặc gửi pull request. Mọi đóng góp của bạn đều giúp dự án này tốt hơn!")),
+    ("li", T("•  Am hiểu lập trình? Bạn có thể **fork** dự án để tạo một NCV của riêng mình (theo giấy phép AGPLv3: khi phát hành hãy công khai mã nguồn và giữ ghi công).")),
 )

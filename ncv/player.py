@@ -121,6 +121,7 @@ def _mono(arr):
 class Player:
     def __init__(s):
         s.no_audio = False
+        s.on_add = None  # hook(paths): ghi "mở gần đây"
         s.before_play = None  # hook(track, length): chuẩn bị trước khi phát
         try:
             pygame.mixer.init(frequency=44100, size=-16, channels=2, buffer=1024)
@@ -305,7 +306,10 @@ class Player:
 
     def add(s, paths, play=True):
         first = len(s.tracks)
-        s.tracks += [p for p in paths if p]
+        paths = [p for p in paths if p]
+        s.tracks += paths
+        if s.on_add:
+            s.on_add(paths[:12])
         log("Queue: added %d track(s), %d total" % (len(s.tracks) - first, len(s.tracks)))
         if play and SETTINGS["autoplay_on_add"] and len(s.tracks) > first:
             s.load(first)

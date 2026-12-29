@@ -37,6 +37,18 @@ def _glfw_error(code, desc):
         log_warn("GLFW error %s: %s" % (code, d))
 
 
+def save_frame(path, w, h):
+    """Lưu khung hình vừa vẽ (gọi trên luồng render, trước swap_buffers)."""
+    try:
+        from OpenGL.GL import GL_PACK_ALIGNMENT, GL_RGB, GL_UNSIGNED_BYTE, glPixelStorei, glReadPixels
+        glPixelStorei(GL_PACK_ALIGNMENT, 1)
+        data = bytes(glReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE))
+        pygame.image.save(pygame.transform.flip(pygame.image.frombuffer(data, (w, h), "RGB"), False, True), path)
+        log("Screenshot saved: %s" % path)
+    except Exception:
+        log_exc("Screenshot failed: %s" % path)
+
+
 class App:
     def __init__(s, files):
         s.P = Params(DEFAULTS)
@@ -176,7 +188,9 @@ class App:
         if action == glfw.RELEASE:
             return
         pl = s.player
-        if key == glfw.KEY_ESCAPE:
+        if key == glfw.KEY_ESCAPE and s.panel.view.full.get():
+            s.panel.view.fullscreen(True)  # đang toàn màn hình: Esc chỉ thoát toàn màn hình
+        elif key == glfw.KEY_ESCAPE:
             s.request_quit("Esc key")
         elif s.encoding:
             return  # đang dựng video: khóa tua/chuyển bài/pause/lặp/mở thêm bài
@@ -364,6 +378,9 @@ class App:
                         key = (round(ar, 3), round(fa, 3), ww, wh, P.ver, sig)
                         if not still or key != last_key or s.dirty or now - last_draw >= 1.0 or pend:
                             s.rd.draw(P, now, ar, fa, ww, wh)
+                            if getattr(s, "shot", None):
+                                save_frame(s.shot, ww, wh)
+                                s.shot = None
                             glfw.swap_buffers(s.win)
                             last_key, last_draw, s.dirty = key, now, False
                             s._pf_n += 1

@@ -97,7 +97,7 @@ def _wizard():
         root.iconphoto(True, img)
     except Exception:
         img = None
-    lang = tk.StringVar(value=d0.get("lang") if d0.get("lang") in TXT else _system_lang() if _system_lang() in TXT else "en")
+    lang = tk.StringVar(value=d0.get("lang") if d0.get("lang") in TXT else "auto")
     ok = tk.BooleanVar(value=False)
     mk = tk.BooleanVar(value=True)
     pages = [0, 1, 2, 3] if supports_shortcut() else [0, 1, 3]
@@ -110,7 +110,8 @@ def _wizard():
     bar.pack(fill="x")
 
     def T():
-        return TXT[lang.get()]
+        code = lang.get() if lang.get() != "auto" else _system_lang()
+        return TXT.get(code, TXT["en"])
 
     def finish():
         d = _load()
@@ -139,7 +140,7 @@ def _wizard():
                 tk.Label(top, image=small).pack(side="left", padx=(0, 14))
             tk.Label(top, text=t["title"], font=("TkDefaultFont", 16, "bold")).pack(side="left")
             tk.Label(body, text=t["sub"], anchor="w").pack(fill="x", pady=(18, 6))
-            for code, name in NAMES:
+            for code, name in (("auto", "Tự động / Auto / 自動"),) + tuple(NAMES):
                 tk.Radiobutton(body, text=name, value=code, variable=lang, command=render, anchor="w").pack(fill="x", padx=10)
             tk.Label(body, text=t["hint"], fg="#666", anchor="w").pack(fill="x", side="bottom")
             tk.Button(bar, text=t["next"], width=11, command=lambda: go(1)).pack(side="right")

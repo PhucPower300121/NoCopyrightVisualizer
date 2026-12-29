@@ -17,7 +17,7 @@ from .widgets import QuietTop, Tip, codec_tip, engine_tip
 class SettingsDialog:
     """Edit > Cài đặt: app-wide settings kept in settings.json, independent of layout/color presets (.ncvp)."""
     MODES = (("auto", "Tự động"), ("bundled", "Native FFmpeg"), ("path", "Extend FFmpeg"))
-    LANG_CHOICES = (("auto", "Auto"),) + LANGS
+    LANG_CHOICES = (("auto", T("Tự động")),) + LANGS
     ENGINES = (("native", "Native FFmpeg"), ("extend", "Extend FFmpeg"), ("mjpeg", "Native MJPEG (AVI)"))
 
     def __init__(s, panel):

@@ -1,3 +1,5 @@
+import webbrowser
+from .extras import REPO
 from .i18n import T
 from .deps import np, tk
 import base64
@@ -134,6 +136,10 @@ class AboutDialog:
                 lb = tk.Label(s.area, text=txt, bg="white", justify="left", anchor="w", wraplength=max(120, s.area.winfo_width() - 8))
                 lb.pack(fill="x", pady=(0, 10))
                 s._intro.append(lb)
+            tk.Label(s.area, text=T("Mã nguồn:"), bg="white", anchor="w").pack(fill="x")
+            link = tk.Label(s.area, text=REPO.rsplit("/", 1)[0] + "/\n" + REPO.rsplit("/", 1)[1], fg=s.BLUE, bg="white", cursor="hand2", anchor="w", justify="left")
+            link.pack(fill="x")
+            link.bind("<Button-1>", lambda e: webbrowser.open(REPO))
             return
         box = tk.Frame(s.area, bd=1, relief="sunken")
         box.pack(fill="both", expand=True)

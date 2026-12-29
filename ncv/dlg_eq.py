@@ -75,8 +75,14 @@ class EQDialog:
         line = [(left, pts[0][1])] + pts + [(right, pts[-1][1])]
         r, g, b = cv._rgb(cv._bgc)
         dark = "#%02x%02x%02x" % (int(r * 0.72), int(g * 0.72), int(b * 0.72))
-        flat = [c for p in line + [(right, h + 2), (left, h + 2)] for c in p]
-        cv.create_polygon(*flat, fill=dark, outline="")
+        top = min(p[1] for p in line)  # phía dưới đường cong: tối ở trên, trắng dần xuống đáy
+        for y in range(int(top), h + 4, 4):
+            t = min(max(y / float(h), 0.0), 1.0)
+            cv.create_rectangle(0, y, w, y + 4, outline="", fill="#%02x%02x%02x" % tuple(int(c + (255 - c) * t) for c in (r * 0.3, g * 0.3, b * 0.3)))
+        above = [c for p in [(left, -2), (right, -2)] + line[::-1] for c in p]
+        cv.create_polygon(*above, fill=cv._bgc, outline="")
+        cv.create_rectangle(0, 0, left, h + 4, fill=cv._bgc, outline="")
+        cv.create_rectangle(right, 0, w + 4, h + 4, fill=cv._bgc, outline="")
         return lambda: cv.create_line(*[c for p in line for c in p], fill="#000000", width=2, joinstyle="round")
 
     def _redraw_all(s):

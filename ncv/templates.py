@@ -1,8 +1,7 @@
-"""Mẫu hình nền: mẫu có sẵn (tự vẽ, không kèm file) và mẫu người dùng tự thêm."""
+"""Mẫu hình nền: mẫu có sẵn, tự vẽ nên không kèm file."""
 import math
 import os
 import random
-import shutil
 from .core import app_data_dir
 from .deps import np, pygame
 
@@ -91,20 +90,3 @@ def builtin_path(name):
         draw(s, random.Random(7))
         pygame.image.save(s, path)
     return path
-
-
-def user_templates():
-    d = _dir("user")
-    return [os.path.join(d, n) for n in sorted(os.listdir(d), key=str.lower)]
-
-
-def add(src):
-    """Sao chép file vào kho mẫu -> đường dẫn mới."""
-    stem, ext = os.path.splitext(os.path.basename(src))
-    d, i = _dir("user"), 1
-    dst = os.path.join(d, stem + ext)
-    while os.path.exists(dst):
-        i += 1
-        dst = os.path.join(d, "%s (%d)%s" % (stem, i, ext))
-    shutil.copy(src, dst)
-    return dst
