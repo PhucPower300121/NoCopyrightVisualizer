@@ -1,0 +1,69 @@
+name: Build NCV
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+            icon: --icon ncv/data/ncv.ico
+          - os: ubuntu-22.04
+            platform: linux
+            icon: ""
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+      - name: Check Tkinter
+        run: python -c "import tkinter; print(tkinter.TkVersion)"
+      - name: Build NCV
+        run: >-
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --name NCV
+          ${{ matrix.icon }} --add-data "ncv/data:ncv/data"
+          --collect-all OpenGL --collect-all glfw --collect-all imageio_ffmpeg
+          ncs_visualizer.py
+      - name: Package Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path dist/NCV -DestinationPath NCV-windows.zip
+      - name: Package Linux
+        if: runner.os == 'Linux'
+        run: tar -czf NCV-linux.tar.gz -C dist NCV
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NCV-${{ matrix.platform }}
+          path: NCV-${{ matrix.platform }}.*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: NCV-*
+          merge-multiple: true
+          path: release-files
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: release-files/*
+          fail_on_unmatched_files: true
