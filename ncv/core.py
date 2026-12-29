@@ -1,3 +1,4 @@
+from .version import APP_VERSION, APP_CODENAME as _CODENAME  # sửa số phiên bản ở version.py
 from .i18n import T
 from .deps import np, glfw, pygame, OpenGL, tk
 import json
@@ -11,10 +12,9 @@ import time
 
 
 # ----------------------------------------------------------------------------- LOGGING
-APP_VERSION = "1.0"  # app version (also written to .ncvp preset files)
 
 
-APP_CODENAME = T("Cửu Long")
+APP_CODENAME = T(_CODENAME)
 
 
 PRIORITY_LABEL = T("Tự nâng ứng dụng lên mức ưu tiên cao") + (" (Windows)" if sys.platform == "win32" else T(" (Linux/macOS: cần quyền nice -5)"))
