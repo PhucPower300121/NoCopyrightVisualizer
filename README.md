@@ -22,9 +22,12 @@ NCV is developed by the Mắt Thần team. Its rendering engine is built in Pyth
 - **Multilingual interface:** English, Vietnamese, and Japanese.
 - **Cross-platform support:** Windows and Linux.
 
+## Screenshots
+<img width="1366" height="768" alt="Screenshot_20261229_092931" src="https://github.com/user-attachments/assets/e6fc8e8b-a9d4-4dfb-b666-4f4414def2fc" />
+
 ## Download
 
-Prebuilt Windows and Linux packages are available on the [Releases page](https://github.com/PhucPower300121/NCV/releases).
+Prebuilt Windows and Linux packages are available on the [Releases page](https://github.com/PhucPower300121/NoCopyrightVisualizer/releases).
 
 Extract the archive and run `NCV.exe` on Windows or `NCV` on Linux. Keep the extracted application directory together, as it contains the runtime dependencies and resources.
 
