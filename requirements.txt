@@ -1,0 +1,5 @@
+PyOpenGL
+glfw
+pygame-ce
+numpy
+imageio-ffmpeg
