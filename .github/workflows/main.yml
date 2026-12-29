@@ -22,7 +22,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20      # treo thì dừng sớm, không chờ 6 tiếng
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7    # repo dùng SHA-256: cần từ v6.0.3 trở lên
 
       - uses: actions/setup-python@v5
         with:
@@ -38,6 +38,8 @@ jobs:
           pip install -r requirements.txt pyinstaller
 
       - name: Build (PyInstaller, one-dir)
+        env:
+          NCV_NO_WIZARD: "1"   # tránh wizard treo build trên Windows
         run: >
           pyinstaller --noconfirm --clean --onedir --windowed --name NCV
           --icon ncv/data/ncv.ico
