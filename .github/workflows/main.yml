@@ -36,7 +36,6 @@ jobs:
         run: >-
           python -m PyInstaller --noconfirm --clean --onedir --windowed --name NCV
           ${{ matrix.icon }} --add-data "ncv/data:ncv/data"
-          --collect-all glfw --collect-all imageio_ffmpeg
           ncs_visualizer.py
       - name: Package Windows
         if: runner.os == 'Windows'
