@@ -52,8 +52,19 @@ jobs:
       - name: Build NCV
         run: >-
           python -m PyInstaller --noconfirm --clean --log-level=DEBUG --onedir --windowed --name NCV
+          --additional-hooks-dir .github/pyinstaller-hooks/windows
           --icon ncv/data/ncv.ico --add-data "ncv/data:ncv/data"
           ncs_visualizer.py
+      - name: Add bundled FFmpeg
+        shell: pwsh
+        run: |
+          $ffmpeg = python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())"
+          if ($LASTEXITCODE -ne 0 -or -not $ffmpeg) {
+            throw "Could not locate the imageio-ffmpeg executable."
+          }
+          $dest = "dist/NCV/_internal/imageio_ffmpeg/binaries"
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Copy-Item -LiteralPath $ffmpeg -Destination $dest
       - name: Package Windows
         shell: pwsh
         run: Compress-Archive -Path dist/NCV -DestinationPath NCV-windows.zip
