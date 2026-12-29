@@ -2,7 +2,6 @@
 
 **Version 1.0.1 - Cửu Long**
 
-[![Version](https://img.shields.io/badge/version-1.0-blue)](https://github.com/PhucPower300121/NCV/releases)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-green)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-orange)
 ![Language](https://img.shields.io/badge/language-Python-3776AB)
