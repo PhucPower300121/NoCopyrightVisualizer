@@ -74,11 +74,10 @@ class EQDialog:
         pts.sort()
         line = [(left, pts[0][1])] + pts + [(right, pts[-1][1])]
         r, g, b = cv._rgb(cv._bgc)
-        dark = "#%02x%02x%02x" % (int(r * 0.72), int(g * 0.72), int(b * 0.72))
-        top = min(p[1] for p in line)  # phía dưới đường cong: tối ở trên, trắng dần xuống đáy
+        top = min(p[1] for p in line)  # phía dưới đường cong: tối ở trên, nhạt dần về màu nền UI
         for y in range(int(top), h + 4, 4):
             t = min(max(y / float(h), 0.0), 1.0)
-            cv.create_rectangle(0, y, w, y + 4, outline="", fill="#%02x%02x%02x" % tuple(int(c + (255 - c) * t) for c in (r * 0.3, g * 0.3, b * 0.3)))
+            cv.create_rectangle(0, y, w, y + 4, outline="", fill="#%02x%02x%02x" % tuple(int(c * (0.3 + 0.7 * t)) for c in (r, g, b)))
         above = [c for p in [(left, -2), (right, -2)] + line[::-1] for c in p]
         cv.create_polygon(*above, fill=cv._bgc, outline="")
         cv.create_rectangle(0, 0, left, h + 4, fill=cv._bgc, outline="")

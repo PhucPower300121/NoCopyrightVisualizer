@@ -15,6 +15,7 @@ class ColorDialog:
 
     def __init__(s, parent, rgb, on_change, on_close, title=T("Chọn màu")):
         s.rgb0, s.on_change, s.on_close, s.lock = tuple(rgb), on_change, on_close, False
+        s._job, s._sv_hue, s._last = None, None, tuple(rgb)
         s.h, s.sat, s.val = colorsys.rgb_to_hsv(*s.rgb0)
         s.top = t = QuietTop(parent)
         t.geometry("+%d+%d" % (parent.winfo_rootx() + 40, parent.winfo_rooty() + 60))  # lệch khỏi mép trên-trái cho dễ thấy
@@ -87,19 +88,27 @@ class ColorDialog:
         bt.grid(row=2, column=0, columnspan=2, pady=(8, 0), sticky="e")
         tk.Button(bt, text=T("Hủy"), width=8, command=s.cancel).pack(side="right", padx=(6, 0))
         tk.Button(bt, text="OK", width=8, command=s.ok).pack(side="right")
-        s._refresh(call=False)
+        s._flush(call=False)
 
     # --- cập nhật giao diện từ (h, s, v)
     def _rgb(s):
         return tuple(float(x) for x in colorsys.hsv_to_rgb(s.h, s.sat, s.val))
 
-    def _refresh(s, call=True):
+    def _refresh(s):
+        """Kéo/bấm liên tục chỉ ghi nhận (h, s, v); vẽ lại tối đa 1 lần mỗi 40ms."""
+        if s._job is None:
+            s._job = s.top.after(40, s._flush)
+
+    def _flush(s, call=True):
+        s._job = None
         s.lock = True
         r, g, b = s._rgb()
-        xs = np.linspace(0, 1, s.W)[None, :] * np.ones((s.H, 1))
-        vs = np.linspace(1, 0, s.H)[:, None] * np.ones((1, s.W))
-        s.sv_img = _photo(_hsv_arr(np.full_like(xs, s.h), xs, vs))
-        s.cv.itemconfig(s.sv_item, image=s.sv_img)
+        if s.h != s._sv_hue:  # ô S/V chỉ phụ thuộc hue
+            s._sv_hue = s.h
+            xs = np.linspace(0, 1, s.W)[None, :] * np.ones((s.H, 1))
+            vs = np.linspace(1, 0, s.H)[:, None] * np.ones((1, s.W))
+            s.sv_img = _photo(_hsv_arr(np.full_like(xs, s.h), xs, vs))
+            s.cv.itemconfig(s.sv_item, image=s.sv_img)
         x, y = s.sat * (s.W - 1), (1 - s.val) * (s.H - 1)
         s.cv.coords(s.smark, x - 5, y - 5, x + 5, y + 5)
         hy = s.h * (s.H - 1)
@@ -110,7 +119,8 @@ class ColorDialog:
         s.rgbv.set("%d, %d, %d" % tuple(int(round(v * 255)) for v in (r, g, b)))
         s.new.config(bg=hexcol((r, g, b)))
         s.lock = False
-        if call:
+        if call and (r, g, b) != s._last:
+            s._last = (r, g, b)
             s.on_change((r, g, b))
 
     def _sv_ev(s, e):
@@ -148,10 +158,16 @@ class ColorDialog:
         s._refresh()
 
     def ok(s):
+        if s._job is not None:  # còn thay đổi chưa áp dụng
+            s.top.after_cancel(s._job)
+            s._flush()
         s.top.destroy()
         s.on_close()
 
     def cancel(s):
+        if s._job is not None:
+            s.top.after_cancel(s._job)
+            s._job = None
         s.on_change(s.rgb0)
         s.top.destroy()
         s.on_close()

@@ -188,7 +188,7 @@ class Panel:
             s.sw[key].grid(row=0, column=i * 2 + 1, padx=(0, 6))
         s.gsame = tk.BooleanVar(value=P["glowSame"])
         cgs = tk.Checkbutton(cf, text=T("Glow theo hạt"), variable=s.gsame,
-                             command=lambda: P.__setitem__("glowSame", s.gsame.get()))
+                             command=s._glow_same)
         cgs.grid(row=1, column=0, columnspan=3, sticky="w")
         Tip(cgs, TIPS["glowSame"])
         s.preset = ttk.Combobox(cf, values=list(PRESETS) + ["Custom"], state="readonly", width=16)
@@ -572,12 +572,22 @@ class Panel:
             except tk.TclError:
                 s._cd = None
 
+        same, old = s.app.P["glowSame"], tuple(s.app.P[key])
+
         def apply(rgb):
             s.set_color(key, rgb)
             if key == "glowColor":
-                s.gsame.set(False)
-                s.app.P["glowSame"] = False
+                keep = same and tuple(rgb) == old  # Hủy -> trả lại cả ô tick
+                s.gsame.set(keep)
+                s.app.P["glowSame"] = keep
         s._cd = ColorDialog(s.root, s.app.P[key], apply, lambda: setattr(s, "_cd", None))
+
+    def _glow_same(s):
+        s.app.P["glowSame"] = s.gsame.get()
+        if s.gsame.get():  # tick: ô màu glow đổi theo màu hạt ngay
+            s.set_color("glowColor", s.app.P["color"])
+        else:
+            s.sync_color_preset()
 
     def set_color(s, key, rgb):
         s.app.P[key] = rgb
@@ -946,7 +956,7 @@ class Panel:
         for key, sc in s.sc.items():
             sc.set(P[key])
         for key in ("color", "glowColor", "bg"):
-            s.sw[key].config(bg=hexcol(P[key]))
+            s.sw[key].config(bg=hexcol(P["color" if key == "glowColor" and P["glowSame"] else key]))
         s.gsame.set(P["glowSame"])
         s.colv.set(P["bgUseColor"])
         s.tint.set(P["bgTintSync"])

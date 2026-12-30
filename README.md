@@ -1,6 +1,6 @@
 # NoCopyrightVisualizer (NCV)
 
-**Version 1.1 - Cửu Long**
+**Version 1.1.1 - Cửu Long**
 
 [![License](https://img.shields.io/badge/license-AGPL--3.0-green)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-orange)
